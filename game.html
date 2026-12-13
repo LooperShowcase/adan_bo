@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Meta Verse Collector</title>
+    <!-- Tailwind CSS for UI layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for crisp social & game icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for procedural retro-futuristic sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: none; /* Prevent browser pull-to-refresh or scrolling on touch */
+            user-select: none;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Glowing neon borders and buttons */
+        .meta-glow {
+            box-shadow: 0 0 20px rgba(6, 104, 225, 0.5), inset 0 0 12px rgba(6, 104, 225, 0.3);
+        }
+
+        .btn-cyber {
+            background: linear-gradient(135deg, #0668E1 0%, #0082FB 50%, #833AB4 100%);
+            box-shadow: 0 4px 15px rgba(6, 104, 225, 0.5), 0 0 25px rgba(131, 58, 180, 0.3);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-cyber:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 8px 25px rgba(6, 104, 225, 0.7), 0 0 35px rgba(225, 48, 108, 0.5);
+        }
+
+        .btn-cyber:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .control-btn {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s, background-color 0.1s;
+        }
+
+        .control-btn:active {
+            transform: scale(0.92);
+            background: rgba(6, 104, 225, 0.5);
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .animate-pulse-slow {
+            animation: pulse-ring 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-between p-3 sm:p-5">
+
+    <!-- Top HUD: Score, Counters & Sound Toggle -->
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 backdrop-blur-md border border-slate-700/60 rounded-2xl px-4 py-2.5 shadow-xl z-10">
+        <!-- Brand / Player Status -->
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                <!-- Meta Infinity SVG Icon -->
+                <svg class="w-7 h-7 text-white" viewBox="0 0 100 65" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M26 12C13 12 6 22 6 33C6 45 14 53 25 53C35 53 43 44 50 32.5C57 21 65 12 75 12C86 12 94 20 94 32C94 43 87 53 74 53C64 53 56 44 50 32.5C44 21 36 12 26 12Z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-cyber text-sm sm:text-base font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">META VERSE</h1>
+                <div class="flex items-center gap-1" id="hearts-container" title="System Integrity">
+                    <!-- Hearts populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Ecosystem Collection Counters -->
+        <div class="flex items-center gap-3 sm:gap-5 bg-slate-950/70 px-3.5 py-1.5 rounded-xl border border-slate-800">
+            <!-- Facebook Counter -->
+            <div class="flex items-center gap-2" title="Facebook Nodes Collected">
+                <div class="w-6 h-6 rounded-full bg-[#1877F2] flex items-center justify-center text-white text-xs shadow-md shadow-blue-600/40">
+                    <i class="fab fa-facebook-f"></i>
+                </div>
+                <span id="fb-count" class="font-cyber font-bold text-sm sm:text-base text-blue-400">0</span>
+            </div>
+
+            <div class="h-4 w-[1px] bg-slate-700"></div>
+
+            <!-- Instagram Counter -->
+            <div class="flex items-center gap-2" title="Instagram Nodes Collected">
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center text-white text-xs shadow-md shadow-pink-500/40">
+                    <i class="fab fa-instagram"></i>
+                </div>
+                <span id="ig-count" class="font-cyber font-bold text-sm sm:text-base text-pink-400">0</span>
+            </div>
+
+            <div class="h-4 w-[1px] bg-slate-700"></div>
+
+            <!-- Total Score -->
+            <div class="flex flex-col items-end">
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Valuation</span>
+                <span id="score-display" class="font-cyber font-black text-base sm:text-lg text-white leading-none">0</span>
+            </div>
+        </div>
+
+        <!-- Audio & Pause Controls -->
+        <div class="flex items-center gap-2">
+            <button id="sound-btn" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 transition" title="Toggle Sound">
+                <i id="sound-icon" class="fas fa-volume-up"></i>
+            </button>
+            <button id="pause-btn" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition hidden" title="Pause Game">
+                <i id="pause-icon" class="fas fa-pause"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Arena Container -->
+    <main class="relative flex-1 w-full max-w-4xl my-3 rounded-2xl bg-slate-900/60 border border-slate-700/70 meta-glow overflow-hidden flex items-center justify-center">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Start / Title Screen Overlay -->
+        <div id="start-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+            <div class="relative mb-4">
+                <div class="absolute -inset-4 rounded-full bg-blue-500/20 blur-xl animate-pulse-slow"></div>
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-[#0668E1] via-[#0082FB] to-[#833AB4] flex items-center justify-center shadow-2xl border border-white/20 relative">
+                    <svg class="w-14 h-14 sm:w-16 sm:h-16 text-white" viewBox="0 0 100 65" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M26 12C13 12 6 22 6 33C6 45 14 53 25 53C35 53 43 44 50 32.5C57 21 65 12 75 12C86 12 94 20 94 32C94 43 87 53 74 53C64 53 56 44 50 32.5C44 21 36 12 26 12Z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <h2 class="font-cyber text-2xl sm:text-4xl font-black tracking-wide text-white mb-2">
+                META VERSE COLLECTOR
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base max-w-md mb-6 leading-relaxed">
+                Control <span class="text-cyan-400 font-bold">Meta</span> across the digital grid! Absorb <span class="text-blue-400 font-semibold">Facebook</span> and <span class="text-pink-400 font-semibold">Instagram</span> nodes to grow your ecosystem, while dodging <span class="text-red-400 font-semibold">System Bugs</span>.
+            </p>
+
+            <!-- Legend Cards -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 w-full max-w-md mb-7 text-xs sm:text-sm">
+                <div class="bg-slate-900/90 border border-blue-500/30 rounded-xl p-2.5 flex flex-col items-center">
+                    <div class="w-8 h-8 rounded-full bg-[#1877F2] flex items-center justify-center text-white mb-1.5 shadow-md">
+                        <i class="fab fa-facebook-f"></i>
+                    </div>
+                    <span class="font-bold text-blue-300">Facebook</span>
+                    <span class="text-slate-400 text-[11px]">+100 Pts</span>
+                </div>
+                <div class="bg-slate-900/90 border border-pink-500/30 rounded-xl p-2.5 flex flex-col items-center">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center text-white mb-1.5 shadow-md">
+                        <i class="fab fa-instagram"></i>
+                    </div>
+                    <span class="font-bold text-pink-300">Instagram</span>
+                    <span class="text-slate-400 text-[11px]">+150 Pts & Boost</span>
+                </div>
+                <div class="bg-slate-900/90 border border-red-500/30 rounded-xl p-2.5 flex flex-col items-center">
+                    <div class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-white mb-1.5 shadow-md">
+                        <i class="fas fa-bug"></i>
+                    </div>
+                    <span class="font-bold text-red-300">Glitch Bug</span>
+                    <span class="text-slate-400 text-[11px]">-1 Integrity</span>
+                </div>
+            </div>
+
+            <button id="start-btn" class="btn-cyber font-cyber font-bold text-base sm:text-lg text-white px-8 py-3.5 rounded-2xl tracking-wider uppercase cursor-pointer">
+                <i class="fas fa-play mr-2"></i> Launch Metaverse
+            </button>
+            <p class="text-slate-500 text-xs mt-4">Use Arrow Keys, WASD, Drag/Touch, or Bottom Buttons</p>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm hidden flex-col items-center justify-center p-6 text-center z-20">
+            <h2 class="font-cyber text-3xl font-black text-cyan-400 mb-2">SYSTEM PAUSED</h2>
+            <p class="text-slate-300 text-sm mb-6">Metaverse synchronization on hold.</p>
+            <button id="resume-btn" class="btn-cyber font-cyber font-bold text-white px-8 py-3 rounded-2xl uppercase tracking-wider">
+                <i class="fas fa-play mr-2"></i> Resume
+            </button>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="gameover-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md hidden flex-col items-center justify-center p-6 text-center z-20">
+            <div class="w-16 h-16 rounded-2xl bg-red-500/20 border border-red-500/50 flex items-center justify-center text-red-400 text-3xl mb-3">
+                <i class="fas fa-triangle-exclamation"></i>
+            </div>
+            <h2 class="font-cyber text-2xl sm:text-4xl font-black text-white mb-1">CONNECTION LOST</h2>
+            <p class="text-slate-400 text-sm mb-5">Too many glitches disrupted the Meta network.</p>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 w-full max-w-sm mb-6">
+                <div class="text-xs uppercase tracking-widest text-slate-400 mb-1">Final Valuation</div>
+                <div id="final-score" class="font-cyber text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-pink-400 mb-3">0</div>
+                
+                <div class="flex justify-around border-t border-slate-800 pt-3 text-xs sm:text-sm">
+                    <div class="flex items-center gap-1.5 text-blue-400 font-semibold">
+                        <i class="fab fa-facebook"></i> <span id="final-fb">0</span> Facebook
+                    </div>
+                    <div class="flex items-center gap-1.5 text-pink-400 font-semibold">
+                        <i class="fab fa-instagram"></i> <span id="final-ig">0</span> Instagram
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-amber-400 font-semibold">
+                    <i class="fas fa-trophy mr-1"></i> Best Valuation: <span id="best-score">0</span>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="btn-cyber font-cyber font-bold text-base text-white px-8 py-3.5 rounded-2xl tracking-wider uppercase cursor-pointer">
+                <i class="fas fa-rotate-right mr-2"></i> Reboot System
+            </button>
+        </div>
+    </main>
+
+    <!-- Bottom External Controls (Touch / Mouse Friendly) -->
+    <footer class="w-full max-w-4xl flex items-center justify-between gap-3 px-2 z-10">
+        <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400">
+            <span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono">WASD</span>
+            <span>or</span>
+            <span class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono">Arrows</span>
+            <span>to steer Meta</span>
+        </div>
+
+        <!-- On-Screen Directional Pad for Mobile & Quick Clicks -->
+        <div class="flex items-center justify-center gap-3 mx-auto sm:mx-0">
+            <button id="btn-left" class="control-btn w-14 h-12 rounded-xl flex items-center justify-center text-cyan-400 text-lg" aria-label="Move Left">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <button id="btn-up" class="control-btn w-14 h-12 rounded-xl flex items-center justify-center text-cyan-400 text-lg" aria-label="Move Up">
+                <i class="fas fa-arrow-up"></i>
+            </button>
+            <button id="btn-down" class="control-btn w-14 h-12 rounded-xl flex items-center justify-center text-cyan-400 text-lg" aria-label="Move Down">
+                <i class="fas fa-arrow-down"></i>
+            </button>
+            <button id="btn-right" class="control-btn w-14 h-12 rounded-xl flex items-center justify-center text-cyan-400 text-lg" aria-label="Move Right">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Special Ability / Dash Button -->
+        <button id="btn-dash" class="control-btn px-4 h-12 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-cyber font-bold text-pink-400 border-pink-500/40" title="Hyper-Sync Dash (Spacebar)">
+            <i class="fas fa-bolt"></i>
+            <span>BOOST</span>
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * META VERSE COLLECTOR
+         * Play as Meta, collect Facebook and Instagram icons, dodge Bugs!
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // UI Elements
+            const startOverlay = document.getElementById('start-overlay');
+            const pauseOverlay = document.getElementById('pause-overlay');
+            const gameoverOverlay = document.getElementById('gameover-overlay');
+            const startBtn = document.getElementById('start-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const resumeBtn = document.getElementById('resume-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const soundBtn = document.getElementById('sound-btn');
+            const soundIcon = document.getElementById('sound-icon');
+
+            const scoreDisplay = document.getElementById('score-display');
+            const fbCountDisplay = document.getElementById('fb-count');
+            const igCountDisplay = document.getElementById('ig-count');
+            const heartsContainer = document.getElementById('hearts-container');
+
+            const finalScoreEl = document.getElementById('final-score');
+            const finalFbEl = document.getElementById('final-fb');
+            const finalIgEl = document.getElementById('final-ig');
+            const bestScoreEl = document.getElementById('best-score');
+
+            // Game State
+            let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+            let score = 0;
+            let fbCount = 0;
+            let igCount = 0;
+            let lives = 3;
+            const maxLives = 3;
+            let highScore = parseInt(localStorage.getItem('metaVerseHighScore')) || 0;
+            let soundEnabled = true;
+            let lastTime = 0;
+            let spawnTimer = 0;
+            let difficultyMultiplier = 1;
+            let gridOffset = 0;
+
+            // Player (Meta) Object
+            const player = {
+                x: 0,
+                y: 0,
+                radius: 26,
+                speed: 360,
+                vx: 0,
+                vy: 0,
+                trail: [],
+                invulnerableTimer: 0,
+                boostTimer: 0,
+                dashCooldown: 0
+            };
+
+            // Entities Arrays
+            let collectibles = []; // Facebook & Instagram items
+            let hazards = [];      // Glitch Bugs
+            let particles = [];    // Visual explosion sparks
+            let floatingTexts = []; // "+100", "BOOST!", etc.
+
+            // Input Tracking
+            const keys = {
+                ArrowUp: false, KeyW: false,
+                ArrowDown: false, KeyS: false,
+                ArrowLeft: false, KeyA: false,
+                ArrowRight: false, KeyD: false
+            };
+            let touchTarget = null;
+
+            // Sound Synthesizer using Tone.js (Zero external audio files)
+            let synth = null;
+            function initAudio() {
+                if (!synth && typeof Tone !== 'undefined') {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    synth.volume.value = -8;
+                }
+            }
+
+            function playSound(type) {
+                if (!soundEnabled || !synth) return;
+                try {
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    const now = Tone.now();
+                    if (type === 'fb') {
+                        synth.triggerAttackRelease(['C5', 'E5'], '16n', now);
+                    } else if (type === 'ig') {
+                        synth.triggerAttackRelease(['E5', 'G#5', 'B5'], '16n', now);
+                    } else if (type === 'hit') {
+                        synth.triggerAttackRelease(['C3', 'F#2'], '8n', now);
+                    } else if (type === 'dash') {
+                        synth.triggerAttackRelease(['G4', 'C5', 'G5'], '32n', now);
+                    } else if (type === 'gameover') {
+                        synth.triggerAttackRelease(['A3', 'F3', 'D3', 'C3'], '4n', now);
+                    }
+                } catch (e) {
+                    // Ignore audio context timing edge cases
+                }
+            }
+
+            // Resize Canvas dynamically to fit container cleanly
+            function resizeCanvas() {
+                const parent = canvas.parentElement;
+                const rect = parent.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+
+                // Keep player within bounds after resize
+                if (gameState === 'MENU') {
+                    player.x = canvas.width / 2;
+                    player.y = canvas.height / 2;
+                } else {
+                    player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+                    player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+                }
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Render Hearts in HUD
+            function updateHeartsUI() {
+                heartsContainer.innerHTML = '';
+                for (let i = 0; i < maxLives; i++) {
+                    const heart = document.createElement('i');
+                    if (i < lives) {
+                        heart.className = 'fas fa-heart text-rose-500 text-xs sm:text-sm drop-shadow';
+                    } else {
+                        heart.className = 'fas fa-heart text-slate-700 text-xs sm:text-sm';
+                    }
+                    heartsContainer.appendChild(heart);
+                }
+            }
+
+            // Trigger Dash / Speed Boost
+            function triggerDash() {
+                if (gameState !== 'PLAYING' || player.dashCooldown > 0) return;
+                player.boostTimer = 0.45;
+                player.dashCooldown = 2.0;
+                playSound('dash');
+                createParticles(player.x, player.y, '#38bdf8', 14);
+                addFloatingText(player.x, player.y - 30, 'HYPER SYNC!', '#38bdf8');
+            }
+
+            // Reset & Start Game
+            function startGame() {
+                initAudio();
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+
+                score = 0;
+                fbCount = 0;
+                igCount = 0;
+                lives = maxLives;
+                difficultyMultiplier = 1;
+                spawnTimer = 0;
+
+                collectibles = [];
+                hazards = [];
+                particles = [];
+                floatingTexts = [];
+
+                player.x = canvas.width / 2;
+                player.y = canvas.height / 2;
+                player.vx = 0;
+                player.vy = 0;
+                player.trail = [];
+                player.invulnerableTimer = 1.0;
+                player.boostTimer = 0;
+                player.dashCooldown = 0;
+                touchTarget = null;
+
+                scoreDisplay.textContent = '0';
+                fbCountDisplay.textContent = '0';
+                igCountDisplay.textContent = '0';
+                updateHeartsUI();
+
+                startOverlay.classList.add('hidden');
+                gameoverOverlay.classList.add('hidden');
+                pauseOverlay.classList.add('hidden');
+                pauseBtn.classList.remove('hidden');
+
+                gameState = 'PLAYING';
+                lastTime = performance.now();
+            }
+
+            // Spawn Facebook, Instagram, or Bug entities
+            function spawnEntity() {
+                const margin = 40;
+                const x = margin + Math.random() * (canvas.width - margin * 2);
+                const y = margin + Math.random() * (canvas.height - margin * 2);
+
+                // Avoid spawning directly on top of Meta
+                const distToPlayer = Math.hypot(x - player.x, y - player.y);
+                if (distToPlayer < 110) return;
+
+                const roll = Math.random();
+                if (roll < 0.45) {
+                    // Spawn Facebook Node
+                    collectibles.push({
+                        type: 'facebook',
+                        x: x,
+                        y: y,
+                        radius: 20,
+                        vx: (Math.random() - 0.5) * 90 * difficultyMultiplier,
+                        vy: (Math.random() - 0.5) * 90 * difficultyMultiplier,
+                        pulse: Math.random() * Math.PI * 2,
+                        life: 12 // seconds before fading
+                    });
+                } else if (roll < 0.78) {
+                    // Spawn Instagram Node
+                    collectibles.push({
+                        type: 'instagram',
+                        x: x,
+                        y: y,
+                        radius: 21,
+                        vx: (Math.random() - 0.5) * 120 * difficultyMultiplier,
+                        vy: (Math.random() - 0.5) * 120 * difficultyMultiplier,
+                        pulse: Math.random() * Math.PI * 2,
+                        life: 10
+                    });
+                } else {
+                    // Spawn Glitch Bug Hazard
+                    const speed = (110 + Math.random() * 80) * Math.min(difficultyMultiplier, 2.2);
+                    const angle = Math.random() * Math.PI * 2;
+                    hazards.push({
+                        x: x,
+                        y: y,
+                        radius: 19,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        wobble: 0
+                    });
+                }
+            }
+
+            function createParticles(x, y, color, count = 12) {
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                    const speed = 60 + Math.random() * 160;
+                    particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 2.5 + Math.random() * 3,
+                        color: color,
+                        alpha: 1,
+                        decay: 1.5 + Math.random()
+                    });
+                }
+            }
+
+            function addFloatingText(x, y, text, color) {
+                floatingTexts.push({
+                    x: x,
+                    y: y,
+                    text: text,
+                    color: color,
+                    alpha: 1,
+                    vy: -45
+                });
+            }
+
+            // Update Physics & Game Logic
+            function update(dt) {
+                // Animate background cyber grid
+                gridOffset = (gridOffset + 25 * dt) % 40;
+
+                if (gameState !== 'PLAYING') return;
+
+                difficultyMultiplier = 1 + (score / 2500);
+
+                // Cooldowns
+                if (player.invulnerableTimer > 0) player.invulnerableTimer -= dt;
+                if (player.boostTimer > 0) player.boostTimer -= dt;
+                if (player.dashCooldown > 0) player.dashCooldown -= dt;
+
+                // Determine Movement Vector
+                let moveX = 0;
+                let moveY = 0;
+
+                if (keys.ArrowLeft || keys.KeyA) moveX -= 1;
+                if (keys.ArrowRight || keys.KeyD) moveX += 1;
+                if (keys.ArrowUp || keys.KeyW) moveY -= 1;
+                if (keys.ArrowDown || keys.KeyS) moveY += 1;
+
+                // Touch / Mouse Drag Steering if keyboard isn't pressed
+                if (moveX === 0 && moveY === 0 && touchTarget) {
+                    const dx = touchTarget.x - player.x;
+                    const dy = touchTarget.y - player.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist > 8) {
+                        moveX = dx / dist;
+                        moveY = dy / dist;
+                    }
+                } else if (moveX !== 0 || moveY !== 0) {
+                    // Normalize diagonal keyboard movement
+                    const len = Math.hypot(moveX, moveY);
+                    moveX /= len;
+                    moveY /= len;
+                }
+
+                const currentSpeed = player.boostTimer > 0 ? player.speed * 1.75 : player.speed;
+                player.x += moveX * currentSpeed * dt;
+                player.y += moveY * currentSpeed * dt;
+
+                // Keep Player inside Arena
+                player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+                player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+
+                // Record Motion Trail
+                player.trail.push({ x: player.x, y: player.y, alpha: 0.6 });
+                if (player.trail.length > 12) player.trail.shift();
+                player.trail.forEach(t => t.alpha -= dt * 2.2);
+
+                // Spawn Entities periodically
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) {
+                    spawnEntity();
+                    spawnTimer = Math.max(0.45, 1.15 - (difficultyMultiplier * 0.15));
+                }
+
+                // Update Collectibles (Facebook & Instagram)
+                for (let i = collectibles.length - 1; i >= 0; i--) {
+                    const item = collectibles[i];
+                    item.x += item.vx * dt;
+                    item.y += item.vy * dt;
+                    item.pulse += dt * 4;
+                    item.life -= dt;
+
+                    // Bounce off walls
+                    if (item.x < item.radius || item.x > canvas.width - item.radius) item.vx *= -1;
+                    if (item.y < item.radius || item.y > canvas.height - item.radius) item.vy *= -1;
+
+                    // Check Collision with Meta Player
+                    const dist = Math.hypot(player.x - item.x, player.y - item.y);
+                    if (dist < player.radius + item.radius) {
+                        if (item.type === 'facebook') {
+                            score += 100;
+                            fbCount++;
+                            fbCountDisplay.textContent = fbCount;
+                            playSound('fb');
+                            createParticles(item.x, item.y, '#1877F2', 14);
+                            addFloatingText(item.x, item.y - 15, '+100 FB', '#60a5fa');
+                        } else if (item.type === 'instagram') {
+                            score += 150;
+                            igCount++;
+                            igCountDisplay.textContent = igCount;
+                            player.boostTimer = Math.max(player.boostTimer, 1.2); // Mini speed boost!
+                            playSound('ig');
+                            createParticles(item.x, item.y, '#E1306C', 18);
+                            addFloatingText(item.x, item.y - 15, '+150 IG & SPEED!', '#f472b6');
+                        }
+                        scoreDisplay.textContent = score.toLocaleString();
+                        collectibles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (item.life <= 0) {
+                        collectibles.splice(i, 1);
+                    }
+                }
+
+                // Update Hazards (Glitch Bugs)
+                for (let i = hazards.length - 1; i >= 0; i--) {
+                    const bug = hazards[i];
+                    bug.x += bug.vx * dt;
+                    bug.y += bug.vy * dt;
+                    bug.wobble += dt * 10;
+
+                    // Bounce off walls
+                    if (bug.x < bug.radius) { bug.x = bug.radius; bug.vx *= -1; }
+                    if (bug.x > canvas.width - bug.radius) { bug.x = canvas.width - bug.radius; bug.vx *= -1; }
+                    if (bug.y < bug.radius) { bug.y = bug.radius; bug.vy *= -1; }
+                    if (bug.y > canvas.height - bug.radius) { bug.y = canvas.height - bug.radius; bug.vy *= -1; }
+
+                    // Check Collision with Meta Player
+                    const dist = Math.hypot(player.x - bug.x, player.y - bug.y);
+                    if (dist < player.radius + bug.radius - 4) {
+                        if (player.invulnerableTimer <= 0) {
+                            lives--;
+                            updateHeartsUI();
+                            player.invulnerableTimer = 1.6;
+                            playSound('hit');
+                            createParticles(player.x, player.y, '#ef4444', 22);
+                            addFloatingText(player.x, player.y - 20, 'GLITCH HIT!', '#f87171');
+                            hazards.splice(i, 1);
+
+                            if (lives <= 0) {
+                                endGame();
+                                return;
+                            }
+                        }
+                    }
+                }
+
+                // Update Particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.alpha -= p.decay * dt;
+                    if (p.alpha <= 0) particles.splice(i, 1);
+                }
+
+                // Update Floating Texts
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = floatingTexts[i];
+                    ft.y += ft.vy * dt;
+                    ft.alpha -= dt * 1.1;
+                    if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+                }
+            }
+
+            // Draw Custom Vector Icons on Canvas
+            function drawMetaPlayer(x, y, radius) {
+                ctx.save();
+                ctx.translate(x, y);
+
+                // Blink if invulnerable
+                if (player.invulnerableTimer > 0 && Math.floor(player.invulnerableTimer * 12) % 2 === 0) {
+                    ctx.globalAlpha = 0.45;
+                }
+
+                // Outer Glow Aura
+                const auraGrad = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, radius * 1.65);
+                auraGrad.addColorStop(0, player.boostTimer > 0 ? 'rgba(236, 72, 153, 0.55)' : 'rgba(6, 104, 225, 0.5)');
+                auraGrad.addColorStop(1, 'rgba(6, 104, 225, 0)');
+                ctx.fillStyle = auraGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius * 1.65, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core Circle Badge
+                const bgGrad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+                bgGrad.addColorStop(0, '#0668E1');
+                bgGrad.addColorStop(1, '#0082FB');
+                ctx.fillStyle = bgGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = player.boostTimer > 0 ? '#f472b6' : '#38bdf8';
+                ctx.stroke();
+
+                // Meta Infinity Symbol Path
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3.6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                const w = radius * 0.68;
+                const h = radius * 0.36;
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-w * 0.45, -h * 1.3, -w, -h * 0.9, -w, 0);
+                ctx.bezierCurveTo(-w, h * 0.9, -w * 0.45, h * 1.3, 0, 0);
+                ctx.bezierCurveTo(w * 0.45, -h * 1.3, w, -h * 0.9, w, 0);
+                ctx.bezierCurveTo(w, h * 0.9, w * 0.45, h * 1.3, 0, 0);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            function drawFacebookNode(item) {
+                ctx.save();
+                const scale = 1 + Math.sin(item.pulse) * 0.08;
+                ctx.translate(item.x, item.y);
+                ctx.scale(scale, scale);
+
+                // Fade warning when about to expire
+                if (item.life < 2.5) {
+                    ctx.globalAlpha = 0.4 + Math.sin(item.life * 15) * 0.4;
+                }
+
+                // Blue Circle
+                ctx.fillStyle = '#1877F2';
+                ctx.shadowColor = '#1877F2';
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#93c5fd';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Bold 'f' letter
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 22px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('f', 1, 2);
+
+                ctx.restore();
+            }
+
+            function drawInstagramNode(item) {
+                ctx.save();
+                const scale = 1 + Math.sin(item.pulse) * 0.09;
+                ctx.translate(item.x, item.y);
+                ctx.scale(scale, scale);
+
+                if (item.life < 2.5) {
+                    ctx.globalAlpha = 0.4 + Math.sin(item.life * 15) * 0.4;
+                }
+
+                // Instagram Gradient Rounded Square
+                const grad = ctx.createLinearGradient(-item.radius, item.radius, item.radius, -item.radius);
+                grad.addColorStop(0, '#f09433');
+                grad.addColorStop(0.25, '#e6683c');
+                grad.addColorStop(0.5, '#dc2743');
+                grad.addColorStop(0.75, '#cc2366');
+                grad.addColorStop(1, '#bc1888');
+
+                ctx.fillStyle = grad;
+                ctx.shadowColor = '#e1306c';
+                ctx.shadowBlur = 14;
+                const s = item.radius * 1.75;
+                const r = 9;
+                ctx.beginPath();
+                ctx.roundRect(-s / 2, -s / 2, s, s, r);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                // Inner Camera Outline
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.2;
+                const inner = s * 0.66;
+                ctx.beginPath();
+                ctx.roundRect(-inner / 2, -inner / 2, inner, inner, 5);
+                ctx.stroke();
+
+                // Camera Lens
+                ctx.beginPath();
+                ctx.arc(0, 0, inner * 0.24, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Flash Dot
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(inner * 0.3, -inner * 0.3, 1.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function drawBugHazard(bug) {
+                ctx.save();
+                ctx.translate(bug.x, bug.y);
+                ctx.rotate(Math.sin(bug.wobble) * 0.18);
+
+                // Red Danger Glow
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+                ctx.beginPath();
+                ctx.arc(0, 0, bug.radius * 1.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Bug Body
+                ctx.fillStyle = '#dc2626';
+                ctx.strokeStyle = '#fca5a5';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, bug.radius * 0.85, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Bug Legs
+                ctx.strokeStyle = '#f87171';
+                ctx.lineWidth = 2;
+                for (let side of [-1, 1]) {
+                    for (let offset of [-7, 0, 7]) {
+                        ctx.beginPath();
+                        ctx.moveTo(side * (bug.radius * 0.7), offset);
+                        ctx.lineTo(side * (bug.radius * 1.15), offset + (offset * 0.3));
+                        ctx.stroke();
+                    }
+                }
+
+                // Glowing Glitch Eyes
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(-5, -3, 2.5, 0, Math.PI * 2);
+                ctx.arc(5, -3, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // Render Frame
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw Metaverse Cyber Grid Background
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+                ctx.lineWidth = 1;
+                const gridSize = 40;
+
+                for (let x = gridOffset; x < canvas.width; x += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvas.height);
+                    ctx.stroke();
+                }
+                for (let y = gridOffset; y < canvas.height; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+
+                // Draw Player Trail
+                player.trail.forEach((t, idx) => {
+                    if (t.alpha <= 0) return;
+                    ctx.fillStyle = player.boostTimer > 0
+                        ? `rgba(244, 114, 182, ${t.alpha * 0.4})`
+                        : `rgba(56, 189, 248, ${t.alpha * 0.35})`;
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, player.radius * (idx / player.trail.length) * 0.8, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Draw Collectibles
+                collectibles.forEach(item => {
+                    if (item.type === 'facebook') drawFacebookNode(item);
+                    else drawInstagramNode(item);
+                });
+
+                // Draw Hazards
+                hazards.forEach(bug => drawBugHazard(bug));
+
+                // Draw Meta Player
+                drawMetaPlayer(player.x, player.y, player.radius);
+
+                // Draw Particles
+                particles.forEach(p => {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // Draw Floating Score Texts
+                floatingTexts.forEach(ft => {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, ft.alpha);
+                    ctx.fillStyle = ft.color;
+                    ctx.font = '800 14px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(ft.text, ft.x, ft.y);
+                    ctx.restore();
+                });
+            }
+
+            // Main Animation Loop
+            function gameLoop(timestamp) {
+                const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+                lastTime = timestamp;
+
+                update(dt);
+                render();
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            // End Game Routine
+            function endGame() {
+                gameState = 'GAMEOVER';
+                playSound('gameover');
+                pauseBtn.classList.add('hidden');
+
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('metaVerseHighScore', highScore);
+                }
+
+                finalScoreEl.textContent = score.toLocaleString();
+                finalFbEl.textContent = fbCount;
+                finalIgEl.textContent = igCount;
+                bestScoreEl.textContent = highScore.toLocaleString();
+
+                gameoverOverlay.classList.remove('hidden');
+                gameoverOverlay.classList.add('flex');
+            }
+
+            // Pause / Resume Toggle
+            function togglePause() {
+                if (gameState === 'PLAYING') {
+                    gameState = 'PAUSED';
+                    pauseOverlay.classList.remove('hidden');
+                    pauseOverlay.classList.add('flex');
+                } else if (gameState === 'PAUSED') {
+                    gameState = 'PLAYING';
+                    pauseOverlay.classList.add('hidden');
+                    pauseOverlay.classList.remove('flex');
+                    lastTime = performance.now();
+                }
+            }
+
+            // Event Listeners: Keyboard
+            window.addEventListener('keydown', (e) => {
+                if (e.code in keys) {
+                    keys[e.code] = true;
+                    touchTarget = null;
+                }
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    triggerDash();
+                }
+                if (e.code === 'KeyP' || e.code === 'Escape') {
+                    togglePause();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code in keys) {
+                    keys[e.code] = false;
+                }
+            });
+
+            // Event Listeners: Canvas Pointer / Touch Steering
+            function setPointerTarget(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                touchTarget = {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (gameState === 'PLAYING') setPointerTarget(e.clientX, e.clientY);
+            });
+            canvas.addEventListener('mousemove', (e) => {
+                if (gameState === 'PLAYING' && e.buttons === 1) setPointerTarget(e.clientX, e.clientY);
+            });
+            canvas.addEventListener('touchstart', (e) => {
+                if (gameState === 'PLAYING' && e.touches.length > 0) {
+                    setPointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (gameState === 'PLAYING' && e.touches.length > 0) {
+                    setPointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            // On-Screen Directional Buttons
+            function bindHoldButton(btnId, keyName) {
+                const btn = document.getElementById(btnId);
+                const press = (e) => { e.preventDefault(); keys[keyName] = true; touchTarget = null; };
+                const release = (e) => { e.preventDefault(); keys[keyName] = false; };
+                btn.addEventListener('mousedown', press);
+                btn.addEventListener('mouseup', release);
+                btn.addEventListener('mouseleave', release);
+                btn.addEventListener('touchstart', press, { passive: false });
+                btn.addEventListener('touchend', release, { passive: false });
+            }
+            bindHoldButton('btn-left', 'ArrowLeft');
+            bindHoldButton('btn-right', 'ArrowRight');
+            bindHoldButton('btn-up', 'ArrowUp');
+            bindHoldButton('btn-down', 'ArrowDown');
+
+            document.getElementById('btn-dash').addEventListener('click', triggerDash);
+
+            // UI Buttons
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', togglePause);
+            resumeBtn.addEventListener('click', togglePause);
+
+            soundBtn.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundIcon.className = soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute text-slate-500';
+            });
+
+            // Initialize UI and Start Loop
+            updateHeartsUI();
+            bestScoreEl.textContent = highScore.toLocaleString();
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
